@@ -50,7 +50,7 @@
             <option value="donor">🍽️ Donor (Restaurant / Hotel / Household)</option>
             <option value="ngo">🤝 NGO Receiver</option>
             <option value="volunteer">🚚 Volunteer Pickup</option>
-            <option value="admin">🛡️ Admin Reviewer</option>
+           
           </select>
         </div>
 
@@ -399,15 +399,17 @@
       console.error("Supabase init error:", e);
     }
 
-    function showApp(user) {
-      document.getElementById("authScreen").classList.add("hidden");
-      document.getElementById("mainApp").classList.remove("hidden");
-      const role = user.user_metadata?.role || "donor";
-      document.getElementById("userBadge").innerText = `${user.email} (${role.toUpperCase()})`;
-      switchTab(role);
-      renderNgoOffers();
-      loadDonations();
-    }
+   function showApp(user) {
+  document.getElementById("authScreen").classList.add("hidden");
+  document.getElementById("mainApp").classList.remove("hidden");
+  const role = user.user_metadata?.role || "donor";
+  document.getElementById("userBadge").innerText = `${user.email} (${role.toUpperCase()})`;
+  const adminTab = document.getElementById("tab-admin");
+  if (adminTab) adminTab.classList.toggle("hidden", role !== "admin");
+  switchTab(role);
+  renderNgoOffers();
+  loadDonations();
+}
 
     function showAuth() {
       document.getElementById("mainApp").classList.add("hidden");
