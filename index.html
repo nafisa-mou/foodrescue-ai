@@ -492,9 +492,9 @@
 
     function initMap() {
       map = L.map("map").setView([23.744, 90.388], 14);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap contributors"
-      }).addTo(map);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+  attribution: "Tiles &copy; Esri"
+}).addTo(map);
       L.circleMarker([23.7461, 90.3742], { radius: 9, color: "#065f46", fillColor: "#10b981", fillOpacity: 0.9 })
         .addTo(map).bindPopup("<b>Demo Restaurant A (Donor)</b><br>50 portions cooked meal");
       L.circleMarker([23.7510, 90.3800], { radius: 8, color: "#1e40af", fillColor: "#3b82f6", fillOpacity: 0.9 })
