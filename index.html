@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoodRescue AI — SAFER-Match Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="bg-stone-50 text-slate-800 font-sans">
+
+  <!-- Header -->
+  <header class="bg-emerald-900 text-white shadow">
+    <div class="max-w-5xl mx-auto px-6 py-4 flex flex-wrap justify-between items-center gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">FoodRescue AI</h1>
+        <p class="text-emerald-200 text-sm">Rescue Food. Reduce Waste. Feed Communities.</p>
+      </div>
+      <span class="bg-emerald-700 text-emerald-100 text-xs font-semibold px-3 py-1 rounded-full">
+        SAFER-Match Engine
+      </span>
+    </div>
+
+    <!-- Role Navigation Tabs -->
+    <div class="max-w-5xl mx-auto px-6 flex gap-2 border-t border-emerald-800 pt-2">
+      <button onclick="switchTab('donor')" id="tab-donor"
+        class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-lg bg-stone-50 text-emerald-900">
+        🍽️ Donor
+      </button>
+      <button onclick="switchTab('ngo')" id="tab-ngo"
+        class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-lg text-emerald-200 hover:text-white">
+        🤝 NGO Receiver
+      </button>
+      <button onclick="switchTab('volunteer')" id="tab-volunteer"
+        class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-lg text-emerald-200 hover:text-white">
+        🚚 Volunteer
+      </button>
+      <button onclick="switchTab('admin')" id="tab-admin"
+        class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-lg text-emerald-200 hover:text-white">
+        🛡️ Admin & Impact
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-6 py-8">
+
+    <!-- ================= TAB 1: DONOR ================= -->
+    <div id="view-donor" class="role-view space-y-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <!-- Create Surplus Food Listing -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h2 class="text-lg font-bold text-emerald-900 mb-4">1. Create Surplus Food Listing</h2>
+          <form id="donationForm" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Donor Name</label>
+              <input id="donorName" type="text" value="Demo Restaurant A" required
+                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-1">Food Category</label>
+                <select id="foodCategory"
+                  class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                  <option value="cooked_meal">Cooked Meal</option>
+                  <option value="bakery">Bakery</option>
+                  <option value="packaged">Packaged</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Quantity (Portions)</label>
+                <input id="quantity" type="number" value="50" min="1" required
+                  class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-1">Storage Condition</label>
+                <select id="storageType"
+                  class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                  <option value="hot_held">Hot Held</option>
+                  <option value="refrigerated">Refrigerated</option>
+                  <option value="ambient">Ambient</option>
+                  <option value="unknown">Unknown (Triggers Review)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Pickup Deadline (Hours)</label>
+                <input id="deadlineHours" type="number" value="2" step="0.5" min="0.5" required
+                  class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2 pt-1 text-sm">
+              <label class="flex items-center gap-2">
+                <input id="declaredSafe" type="checkbox" checked class="accent-emerald-700 w-4 h-4" />
+                Donor declares food handled safely
+              </label>
+              <label class="flex items-center gap-2">
+                <input id="spoilageSigns" type="checkbox" class="accent-red-600 w-4 h-4" />
+                Visible spoilage signs reported
+              </label>
+            </div>
+
+            <button type="submit"
+              class="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-semibold py-2.5 rounded-lg transition">
+              Run Safety Gate & SAFER-Match
+            </button>
+          </form>
+        </section>
+
+        <!-- SAFER-Match Results -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h2 class="text-lg font-bold text-emerald-900 mb-4">2. SAFER-Match Results</h2>
+          <div id="results" class="text-sm text-slate-600">
+            Submit a food listing on the left to see safety screening and optimal NGO matching in real time.
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ================= TAB 2: NGO RECEIVER ================= -->
+    <div id="view-ngo" class="role-view hidden space-y-6">
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-emerald-900">Incoming Food Matches (NGO Portal)</h2>
+            <p class="text-xs text-slate-500">Review matched surplus food offers and accept or decline pickup.</p>
+          </div>
+          <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-1 rounded-full">Verified NGO</span>
+        </div>
+
+        <div id="ngoOffersList" class="space-y-4">
+          <!-- Populated dynamically when a match runs, plus demo offers -->
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= TAB 3: VOLUNTEER ================= -->
+    <div id="view-volunteer" class="role-view hidden space-y-6">
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h2 class="text-lg font-bold text-emerald-900 mb-2">Interactive Pickup Map (Dhaka Demo Zone)</h2>
+        <p class="text-xs text-slate-500 mb-3">Green = Donor · Blue = Matched NGOs · Red = Excluded (Missed Deadline)</p>
+        <div id="map" class="w-full h-72 rounded-lg border border-slate-200"></div>
+      </section>
+
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h2 class="text-lg font-bold text-emerald-900 mb-4">Assigned Pickup Tasks</h2>
+        <div id="volunteerTasks" class="space-y-3">
+          <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <p class="font-bold text-slate-800">Task #PK-101 · Demo Restaurant A → Community Kitchen A</p>
+              <p class="text-xs text-slate-600">30 portions cooked meal · Distance: 0.84 km · Pickup Code: <strong class="text-emerald-800">FR-4821</strong></p>
+            </div>
+            <button onclick="confirmPickup(this)" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-lg">
+              Confirm Handover
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= TAB 4: ADMIN & IMPACT ================= -->
+    <div id="view-admin" class="role-view hidden space-y-6">
+      <!-- Summary Stats -->
+      <div class="grid grid-cols-3 gap-4">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center">
+          <p class="text-xs text-emerald-800 font-medium">Total Listings</p>
+          <p id="statTotal" class="text-3xl font-bold text-emerald-900">0</p>
+        </div>
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 text-center">
+          <p class="text-xs text-blue-800 font-medium">Matched Portions</p>
+          <p id="statPortions" class="text-3xl font-bold text-blue-900">0</p>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-center">
+          <p class="text-xs text-amber-800 font-medium">Flagged / Review</p>
+          <p id="statFlagged" class="text-3xl font-bold text-amber-900">0</p>
+        </div>
+      </div>
+
+      <!-- Human Review Queue -->
+      <section class="bg-white rounded-xl shadow-sm border border-amber-200 p-6">
+        <h2 class="text-lg font-bold text-amber-900 mb-3">Human Review Queue (Safety Gate Flagged)</h2>
+        <div id="reviewQueue" class="space-y-2 text-sm text-slate-600">
+          Loading flagged items...
+        </div>
+      </section>
+
+      <!-- Live Database Table -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-lg font-bold text-emerald-900">Live Database: All Donations (Supabase)</h2>
+          <button onclick="loadDonations()" class="text-xs font-semibold text-emerald-700 hover:underline">
+            ↻ Refresh
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="py-2 pr-3">Title</th>
+                <th class="py-2 px-3">Category</th>
+                <th class="py-2 px-3">Qty</th>
+                <th class="py-2 px-3">Storage</th>
+                <th class="py-2 pl-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="donationsTableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="5" class="py-4 text-slate-400 text-center">Loading from Supabase...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+    let mapInitialized = false;
+    let map;
+
+    // Tab Switcher
+    function switchTab(role) {
+      document.querySelectorAll(".role-view").forEach(el => el.classList.add("hidden"));
+      document.getElementById(`view-${role}`).classList.remove("hidden");
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.remove("bg-stone-50", "text-emerald-900");
+        btn.classList.add("text-emerald-200");
+      });
+      const activeBtn = document.getElementById(`tab-${role}`);
+      activeBtn.classList.add("bg-stone-50", "text-emerald-900");
+      activeBtn.classList.remove("text-emerald-200");
+
+      if (role === "volunteer" && !mapInitialized) {
+        initMap();
+      } else if (role === "volunteer" && map) {
+        setTimeout(() => map.invalidateSize(), 100);
+      }
+
+      if (role === "admin") {
+        loadDonations();
+      }
+    }
+
+    // Initialize Leaflet Map (Dhanmondi, Dhaka)
+    function initMap() {
+      map = L.map("map").setView([23.744, 90.388], 14);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+
+      L.circleMarker([23.7461, 90.3742], { radius: 9, color: "#065f46", fillColor: "#10b981", fillOpacity: 0.9 })
+        .addTo(map).bindPopup("<b>Demo Restaurant A (Donor)</b><br>50 portions cooked meal");
+      L.circleMarker([23.7510, 90.3800], { radius: 8, color: "#1e40af", fillColor: "#3b82f6", fillOpacity: 0.9 })
+        .addTo(map).bindPopup("<b>Community Kitchen A (Matched)</b><br>Allocated: 30 portions");
+      L.circleMarker([23.7400, 90.3900], { radius: 8, color: "#1e40af", fillColor: "#3b82f6", fillOpacity: 0.9 })
+        .addTo(map).bindPopup("<b>Community Kitchen B (Matched)</b><br>Allocated: 20 portions");
+      L.circleMarker([23.7300, 90.4100], { radius: 8, color: "#991b1b", fillColor: "#ef4444", fillOpacity: 0.9 })
+        .addTo(map).bindPopup("<b>Organization C (Excluded)</b><br>Cannot collect before deadline");
+
+      L.polyline([[23.7461, 90.3742], [23.7510, 90.3800]], { color: "#10b981", weight: 3, dashArray: "6, 6" }).addTo(map);
+      L.polyline([[23.7461, 90.3742], [23.7400, 90.3900]], { color: "#3b82f6", weight: 3, dashArray: "6, 6" }).addTo(map);
+      mapInitialized = true;
+    }
+
+    // Default NGO Offer Card
+    function renderNgoOffers(matches = []) {
+      const container = document.getElementById("ngoOffersList");
+      const list = matches.length > 0 ? matches : [
+        { receiver_name: "Community Kitchen A", allocated_quantity: 30, distance_km: 0.84, score: 0.727 },
+        { receiver_name: "Community Kitchen B", allocated_quantity: 20, distance_km: 1.88, score: 0.669 }
+      ];
+
+      container.innerHTML = list.map((m, i) => `
+        <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <p class="font-bold text-emerald-900">${m.receiver_name}</p>
+            <p class="text-xs text-slate-600">Offered: <strong>${m.allocated_quantity} portions</strong> · Distance: ${m.distance_km} km · Match Score: ${m.score}</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="handleNgoAction(this, 'accepted')" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+              Accept Match
+            </button>
+            <button onclick="handleNgoAction(this, 'declined')" class="bg-red-100 hover:bg-red-200 text-red-800 text-xs font-semibold px-3 py-1.5 rounded-lg">
+              Decline
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function handleNgoAction(btn, status) {
+      const parent = btn.parentElement;
+      if (status === "accepted") {
+        parent.innerHTML = `<span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">✓ Accepted — Assigned to Volunteer</span>`;
+      } else {
+        parent.innerHTML = `<span class="text-xs font-bold text-red-700 bg-red-100 px-3 py-1 rounded-full">✗ Declined</span>`;
+      }
+    }
+
+    function confirmPickup(btn) {
+      btn.outerHTML = `<span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1.5 rounded-full">✓ Handover Confirmed</span>`;
+    }
+
+    function handleReview(btn, action) {
+      const row = btn.parentElement;
+      if (action === "approve") {
+        row.innerHTML = `<span class="text-xs font-bold text-emerald-700">✓ Approved by Admin</span>`;
+      } else {
+        row.innerHTML = `<span class="text-xs font-bold text-red-700">✗ Rejected</span>`;
+      }
+    }
+
+    // Load Donations from Supabase via FastAPI
+    async function loadDonations() {
+      const tbody = document.getElementById("donationsTableBody");
+      const reviewQueue = document.getElementById("reviewQueue");
+      try {
+        const res = await fetch(`${API_BASE}/donations`);
+        const data = await res.json();
+        const rows = data.donations || [];
+
+        document.getElementById("statTotal").innerText = rows.length;
+        let matchedPortions = 0;
+        let flaggedRows = [];
+
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-slate-400 text-center">No donations saved yet.</td></tr>`;
+          reviewQueue.innerHTML = `<p class="text-xs text-slate-400">No items pending review.</p>`;
+          document.getElementById("statPortions").innerText = 0;
+          document.getElementById("statFlagged").innerText = 0;
+          return;
+        }
+
+        tbody.innerHTML = rows.map(d => {
+          const isMatched = d.status === "MATCH_READY";
+          if (isMatched) matchedPortions += (d.quantity || 0);
+          else flaggedRows.push(d);
+
+          const badgeClass = isMatched ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800";
+          return `
+            <tr>
+              <td class="py-2 pr-3 font-medium text-slate-800">${d.title || "-"}</td>
+              <td class="py-2 px-3 text-slate-600">${d.category || "-"}</td>
+              <td class="py-2 px-3 text-slate-600">${d.quantity || 0}</td>
+              <td class="py-2 px-3 text-slate-600">${d.storage_type || "-"}</td>
+              <td class="py-2 pl-3"><span class="text-xs font-semibold px-2 py-0.5 rounded ${badgeClass}">${d.status}</span></td>
+            </tr>
+          `;
+        }).join("");
+
+        document.getElementById("statPortions").innerText = matchedPortions;
+        document.getElementById("statFlagged").innerText = flaggedRows.length;
+
+        if (flaggedRows.length === 0) {
+          reviewQueue.innerHTML = `<p class="text-xs text-emerald-700">✓ All donations passed safety checks. Queue is empty!</p>`;
+        } else {
+          reviewQueue.innerHTML = flaggedRows.map(d => `
+            <div class="p-3 rounded-lg bg-amber-50 border border-amber-200 flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <p class="font-semibold text-amber-900">${d.title} (${d.quantity} portions)</p>
+                <p class="text-xs text-amber-700">Storage: ${d.storage_type} · Status: ${d.status}</p>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="handleReview(this, 'approve')" class="bg-emerald-700 text-white text-xs px-3 py-1 rounded">Approve</button>
+                <button onclick="handleReview(this, 'reject')" class="bg-red-600 text-white text-xs px-3 py-1 rounded">Reject</button>
+              </div>
+            </div>
+          `).join("");
+        }
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-red-500 text-center">Could not load donations. Is FastAPI running?</td></tr>`;
+        reviewQueue.innerHTML = `<p class="text-xs text-red-500">Backend unreachable.</p>`;
+      }
+    }
+
+    // Donation Form Submit
+    document.getElementById("donationForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const resultsDiv = document.getElementById("results");
+      resultsDiv.innerHTML = `<p class="text-emerald-700 font-medium">Running SAFER-Match engine...</p>`;
+
+      const payload = {
+        id: "DON-" + Math.floor(Math.random() * 9000 + 1000),
+        donor_name: document.getElementById("donorName").value,
+        food_category: document.getElementById("foodCategory").value,
+        quantity: parseInt(document.getElementById("quantity").value),
+        hours_since_prepared: 1.0,
+        hours_until_deadline: parseFloat(document.getElementById("deadlineHours").value),
+        storage_type: document.getElementById("storageType").value,
+        donor_declared_safe: document.getElementById("declaredSafe").checked,
+        has_spoilage_signs: document.getElementById("spoilageSigns").checked,
+        lat: 23.7461,
+        lng: 90.3742
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/matches/demo`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (data.status !== "MATCH_READY") {
+          resultsDiv.innerHTML = `
+            <div class="p-4 rounded-lg bg-amber-50 border border-amber-300 text-amber-900">
+              <p class="font-bold text-base">Status: ${data.status}</p>
+              <p class="mt-1">${data.reason}</p>
+              <p class="mt-2 text-xs text-amber-800">Safety Gate blocked automatic matching. Check the <strong>Admin & Impact</strong> tab to review.</p>
+            </div>
+          `;
+          loadDonations();
+          return;
+        }
+
+        renderNgoOffers(data.matches);
+
+        let html = `
+          <div class="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900">
+            <p class="font-bold">Status: ${data.status}</p>
+            <p>Total Allocated: <strong>${data.total_allocated} / ${payload.quantity} portions</strong></p>
+            ${data.saved_to_db ? `<p class="text-xs text-emerald-700 mt-1">✓ Saved to Supabase DB & sent to NGO Portal</p>` : ""}
+          </div>
+          <h3 class="font-semibold text-slate-800 mb-2">Recommended NGO Matches</h3>
+          <div class="space-y-3 mb-5">
+        `;
+
+        data.matches.forEach(m => {
+          html += `
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+              <div class="flex justify-between items-center">
+                <span class="font-bold text-emerald-900">${m.receiver_name}</span>
+                <span class="text-xs font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">Score: ${m.score}</span>
+              </div>
+              <p class="text-xs text-slate-700 mt-1">Allocated: <strong>${m.allocated_quantity} portions</strong> · Distance: ${m.distance_km} km</p>
+              <ul class="mt-2 text-xs text-slate-600 list-disc list-inside space-y-0.5">
+                ${m.why_this_match.map(r => `<li>${r}</li>`).join("")}
+              </ul>
+            </div>
+          `;
+        });
+
+        html += `</div>`;
+
+        if (data.excluded && data.excluded.length > 0) {
+          html += `<h3 class="font-semibold text-slate-800 mb-2">Excluded Organizations</h3><ul class="space-y-1">`;
+          data.excluded.forEach(ex => {
+            html += `<li class="text-xs p-2 rounded bg-red-50 border border-red-200 text-red-800"><strong>${ex.receiver}:</strong> ${ex.reason}</li>`;
+          });
+          html += `</ul>`;
+        }
+
+        resultsDiv.innerHTML = html;
+        loadDonations();
+      } catch (err) {
+        resultsDiv.innerHTML = `
+          <div class="p-4 rounded-lg bg-red-50 border border-red-300 text-red-900">
+            <p class="font-bold">Backend Not Reachable</p>
+            <p class="text-xs mt-1">Make sure FastAPI is running on http://127.0.0.1:8000</p>
+          </div>
+        `;
+      }
+    });
+
+    // Initial Load
+    renderNgoOffers();
+    loadDonations();
+  </script>
+</body>
+</html>
